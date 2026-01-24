@@ -238,15 +238,30 @@ export default function Home() {
 function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Entry[] }) {
   const [synthesis, setSynthesis] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const processedCount = entries.filter(e => e.processed).length
 
   const generate = async () => {
     setLoading(true)
+    setError(null)
     try {
       const res = await fetch('/api/synthesize', { method: 'POST' })
       const data = await res.json()
-      if (data.synthesis) setSynthesis(data.synthesis)
+
+      if (!res.ok) {
+        setError(data.error || 'Failed to generate synthesis')
+        return
+      }
+
+      if (data.synthesis) {
+        setSynthesis(data.synthesis)
+      } else if (data.message) {
+        setError(data.message)
+      }
     } catch (err) {
       console.error(err)
+      setError('Network error - please try again')
     } finally {
       setLoading(false)
     }
@@ -257,7 +272,7 @@ function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Ent
       <div className="mb-6">
         <h2 className="text-lg font-semibold">Day {dayNumber} Synthesis</h2>
         <p className="text-sm text-zinc-500">
-          {dayNumber <= 7 ? 'Finding patterns...' : 
+          {dayNumber <= 7 ? 'Finding patterns...' :
            dayNumber <= 14 ? 'Surfacing contradictions...' :
            dayNumber <= 28 ? 'Forming POV...' : 'Crystallizing voice'}
         </p>
@@ -277,16 +292,26 @@ function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Ent
         })}
       </div>
 
-      {entries.length >= 3 ? (
-        <button 
-          onClick={generate} 
+      {error && (
+        <div className="mb-4 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm">
+          {error}
+        </div>
+      )}
+
+      {processedCount >= 3 ? (
+        <button
+          onClick={generate}
           disabled={loading}
           className="w-full py-3 bg-zinc-800 rounded-xl text-sm font-medium disabled:opacity-50"
         >
           {loading ? 'Generating...' : 'Generate Synthesis'}
         </button>
       ) : (
-        <p className="text-center text-zinc-500 text-sm">Record 3+ entries to unlock</p>
+        <p className="text-center text-zinc-500 text-sm">
+          {entries.length >= 3
+            ? `Waiting for entries to process (${processedCount}/3 ready)`
+            : `Record ${3 - entries.length} more entries to unlock`}
+        </p>
       )}
 
       {synthesis && (
