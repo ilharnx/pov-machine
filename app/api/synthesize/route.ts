@@ -128,7 +128,11 @@ Transcript: ${e.transcript || 'no transcript'}`
     })
     
     const synthesisText = response.content[0].type === 'text' ? response.content[0].text : ''
-    
+
+    if (!synthesisText) {
+      return NextResponse.json({ error: 'Failed to generate synthesis text' }, { status: 500 })
+    }
+
     // Save synthesis
     await supabase
       .from('syntheses')

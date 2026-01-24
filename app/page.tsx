@@ -241,6 +241,7 @@ function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Ent
   const [error, setError] = useState<string | null>(null)
 
   const processedCount = entries.filter(e => e.processed).length
+  const totalCount = entries.length
 
   const generate = async () => {
     setLoading(true)
@@ -256,8 +257,8 @@ function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Ent
 
       if (data.synthesis) {
         setSynthesis(data.synthesis)
-      } else if (data.message) {
-        setError(data.message)
+      } else {
+        setError(data.message || data.error || 'No synthesis generated')
       }
     } catch (err) {
       console.error(err)
@@ -268,33 +269,47 @@ function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Ent
   }
 
   return (
-    <div className="flex-1 overflow-auto px-4 py-4">
-      <div className="mb-6">
-        <h2 className="text-lg font-semibold">Day {dayNumber} Synthesis</h2>
-        <p className="text-sm text-zinc-500">
-          {dayNumber <= 7 ? 'Finding patterns...' :
-           dayNumber <= 14 ? 'Surfacing contradictions...' :
-           dayNumber <= 28 ? 'Forming POV...' : 'Crystallizing voice'}
-        </p>
+    <div className="flex-1 overflow-auto px-6 py-6">
+      <div className="mb-8">
+        <p className="text-xs text-zinc-500 uppercase tracking-wider mb-1">Day {dayNumber} of 30</p>
+        <h2 className="text-xl font-semibold mb-2">
+          {dayNumber <= 7 ? 'Finding Patterns' :
+           dayNumber <= 14 ? 'Surfacing Contradictions' :
+           dayNumber <= 28 ? 'Forming POV' : 'Crystallizing Voice'}
+        </h2>
+        <div className="w-full bg-zinc-800 rounded-full h-1.5 mt-3">
+          <div
+            className="bg-gradient-to-r from-zinc-500 to-zinc-400 h-1.5 rounded-full transition-all duration-500"
+            style={{ width: `${Math.min((dayNumber / 30) * 100, 100)}%` }}
+          />
+        </div>
       </div>
 
-      <div className="mb-6 p-4 bg-zinc-900 rounded-xl border border-zinc-800">
-        <h3 className="text-sm font-medium mb-3">Your buckets</h3>
-        {Object.entries(BUCKETS).map(([id, b]) => {
-          const count = entries.filter(e => e.buckets?.includes(id)).length
-          return (
-            <div key={id} className="flex items-center gap-3 mb-2">
-              <span className={`w-2 h-2 rounded-full ${b.color}`} />
-              <span className="text-sm text-zinc-400 flex-1">{b.label}</span>
-              <span className="text-xs text-zinc-600">{count}</span>
-            </div>
-          )
-        })}
+      <div className="mb-8 p-5 bg-zinc-900/50 rounded-2xl border border-zinc-800/50">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-medium text-zinc-300">Your buckets</h3>
+          <span className="text-xs text-zinc-600">{processedCount} processed</span>
+        </div>
+        <div className="space-y-3">
+          {Object.entries(BUCKETS).map(([id, b]) => {
+            const count = entries.filter(e => e.buckets?.includes(id)).length
+            return (
+              <div key={id} className="flex items-center gap-3">
+                <span className={`w-2.5 h-2.5 rounded-full ${b.color}`} />
+                <span className="text-sm text-zinc-400 flex-1">{b.label}</span>
+                <span className={`text-xs px-2 py-0.5 rounded-full ${count > 0 ? 'bg-zinc-800 text-zinc-300' : 'text-zinc-600'}`}>
+                  {count}
+                </span>
+              </div>
+            )
+          })}
+        </div>
       </div>
 
       {error && (
-        <div className="mb-4 px-4 py-2 bg-red-500/10 border border-red-500/20 rounded-lg text-red-400 text-sm">
-          {error}
+        <div className="mb-6 px-4 py-3 bg-red-500/10 border border-red-500/20 rounded-xl text-red-400 text-sm flex items-start gap-3">
+          <span className="text-red-500 mt-0.5">!</span>
+          <span>{error}</span>
         </div>
       )}
 
@@ -302,22 +317,32 @@ function SynthesisView({ dayNumber, entries }: { dayNumber: number; entries: Ent
         <button
           onClick={generate}
           disabled={loading}
-          className="w-full py-3 bg-zinc-800 rounded-xl text-sm font-medium disabled:opacity-50"
+          className="w-full py-4 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm font-medium transition-colors disabled:opacity-50 disabled:hover:bg-zinc-800"
         >
-          {loading ? 'Generating...' : 'Generate Synthesis'}
+          {loading ? (
+            <span className="flex items-center justify-center gap-2">
+              <span className="w-4 h-4 border-2 border-zinc-600 border-t-zinc-300 rounded-full animate-spin" />
+              Generating...
+            </span>
+          ) : 'Generate Synthesis'}
         </button>
       ) : (
-        <p className="text-center text-zinc-500 text-sm">
-          {entries.length >= 3
-            ? `Waiting for entries to process (${processedCount}/3 ready)`
-            : `Record ${3 - entries.length} more entries to unlock`}
-        </p>
+        <div className="text-center py-6 px-4 bg-zinc-900/30 rounded-xl border border-zinc-800/50">
+          <p className="text-zinc-400 text-sm mb-2">
+            {totalCount >= 3
+              ? 'Waiting for entries to finish processing'
+              : 'Record more entries to unlock synthesis'}
+          </p>
+          <p className="text-zinc-600 text-xs">
+            {processedCount} of 3 entries ready
+          </p>
+        </div>
       )}
 
       {synthesis && (
-        <div className="mt-6 p-4 bg-zinc-900 rounded-xl border border-zinc-800">
-          <h3 className="text-sm font-medium mb-3">Emerging themes</h3>
-          <p className="text-sm text-zinc-300 whitespace-pre-wrap">{synthesis}</p>
+        <div className="mt-8 p-5 bg-zinc-900/50 rounded-2xl border border-zinc-800/50">
+          <h3 className="text-sm font-medium text-zinc-300 mb-4">Emerging themes</h3>
+          <p className="text-sm text-zinc-400 whitespace-pre-wrap leading-relaxed">{synthesis}</p>
         </div>
       )}
     </div>
