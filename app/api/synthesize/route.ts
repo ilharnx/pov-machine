@@ -86,8 +86,18 @@ export async function POST(request: NextRequest) {
       .eq('processed', true)
       .order('created_at', { ascending: true })
     
-    if (error || !entries || entries.length === 0) {
-      return NextResponse.json({ error: 'No entries found' }, { status: 404 })
+    if (error) {
+      return NextResponse.json({ error: 'Database error' }, { status: 500 })
+    }
+
+    if (!entries || entries.length === 0) {
+      return NextResponse.json({
+        success: true,
+        dayNumber: 1,
+        synthesis: null,
+        entryCount: 0,
+        message: 'No processed entries found yet'
+      })
     }
     
     // Calculate day number based on first entry
